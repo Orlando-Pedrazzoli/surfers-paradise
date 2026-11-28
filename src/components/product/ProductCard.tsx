@@ -20,6 +20,7 @@ import {
 } from '@/lib/utils/installments';
 import { useCart } from '@/lib/context/CartProvider';
 import { useWishlist } from '@/lib/context/WishlistProvider';
+import { compareSizes } from '@/lib/utils/sizeOrder';
 
 interface ProductCardProps {
   product: {
@@ -69,19 +70,6 @@ interface FamilySibling {
   weight?: number;
   isMainVariant?: boolean;
 }
-
-// Ordem natural de tamanhos de vestuário; o resto (numéricos, "6'0"...) vem depois
-const SIZE_ORDER = [
-  'PPP', 'PP', 'XS', 'P', 'S', 'M', 'G', 'L', 'GG', 'XL',
-  'XG', 'XGG', 'XXG', 'XXL', 'EG', 'EGG', 'G1', 'G2', 'G3', 'U', 'ÚNICO',
-];
-
-const sizeRank = (size: string) => {
-  const idx = SIZE_ORDER.indexOf(size.trim().toUpperCase());
-  if (idx >= 0) return idx;
-  const n = parseFloat(size.replace(',', '.'));
-  return Number.isFinite(n) ? 100 + n : 1000;
-};
 
 /** Chave de cor: variantes só de tamanho partilham a mesma cor */
 const colorKey = (s: {
@@ -181,7 +169,7 @@ export default function ProductCard({
       if (!current || (current.stock <= 0 && v.stock > 0)) map.set(v.size, v);
     }
     return [...map.values()].sort(
-      (a, b) => sizeRank(a.size!) - sizeRank(b.size!),
+      (a, b) => compareSizes(a.size!, b.size!),
     );
   }, [variants, activeColorKey]);
 

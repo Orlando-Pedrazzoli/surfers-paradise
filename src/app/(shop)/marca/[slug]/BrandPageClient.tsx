@@ -1,13 +1,16 @@
 // src/app/(shop)/marca/[slug]/BrandPageClient.tsx
 'use client';
 
-import { useState, useEffect, useCallback, use } from 'react';
+import { useState, useEffect, useCallback, useMemo, use } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { SlidersHorizontal, X } from 'lucide-react';
 import Link from '@/components/ui/HoverPrefetchLink';
 import ProductGrid from '@/components/product/ProductGrid';
 import ProductSort from '@/components/product/ProductSort';
-import BrandFilters from '@/components/product/BrandFilters';
+import BrandFilters, {
+  BRAND_FILTER_KEYS,
+  type BrandFilterValues,
+} from '@/components/product/BrandFilters';
 
 interface Product {
   _id: string;
@@ -69,11 +72,21 @@ export default function MarcaPage({
 
   const page = searchParams.get('page') || '1';
   const sort = searchParams.get('sort') || '-createdAt';
-  // ?category= é o SLUG da categoria-raiz; ?subcategory= é o _id
-  const category = searchParams.get('category') || '';
-  const subcategory = searchParams.get('subcategory') || '';
-  const minPrice = searchParams.get('minPrice') || '';
-  const maxPrice = searchParams.get('maxPrice') || '';
+
+  // Todos os filtros vêm da URL. ?category= é o SLUG da categoria-raiz;
+  // ?subcategory= é o _id. A string serve de dependência estável.
+  const filtersKey = BRAND_FILTER_KEYS.map(
+    k => `${k}=${searchParams.get(k) || ''}`,
+  ).join('&');
+  const selected = useMemo<BrandFilterValues>(() => {
+    const values: BrandFilterValues = {};
+    for (const part of filtersKey.split('&')) {
+      const [k, ...rest] = part.split('=');
+      const v = rest.join('=');
+      if (v) values[k as keyof BrandFilterValues] = v;
+    }
+    return values;
+  }, [filtersKey]);
 
   useEffect(() => {
     const fetchBrand = async () => {
@@ -109,11 +122,12 @@ export default function MarcaPage({
         isActive: 'true',
         brand: brandInfo._id,
       });
-      // categorySlug inclui a raiz + todas as subcategorias dela
-      if (category) params.set('categorySlug', category);
-      if (subcategory) params.set('subcategory', subcategory);
-      if (minPrice) params.set('minPrice', minPrice);
-      if (maxPrice) params.set('maxPrice', maxPrice);
+      for (const key of BRAND_FILTER_KEYS) {
+        const value = selected[key];
+        if (!value) continue;
+        // categorySlug inclui a raiz + todas as subcategorias dela
+        params.set(key === 'category' ? 'categorySlug' : key, value);
+      }
 
       const res = await fetch(`/api/products?${params}`);
       const data = await res.json();
@@ -126,7 +140,7 @@ export default function MarcaPage({
     } finally {
       setLoading(false);
     }
-  }, [page, sort, brandInfo, category, subcategory, minPrice, maxPrice]);
+  }, [page, sort, brandInfo, selected]);
 
   useEffect(() => {
     if (brandInfo) fetchProducts();
@@ -165,10 +179,7 @@ export default function MarcaPage({
     brandInfo ? (
       <BrandFilters
         brandId={brandInfo._id}
-        selectedCategory={category}
-        selectedSubcategory={subcategory}
-        minPrice={minPrice}
-        maxPrice={maxPrice}
+        selected={selected}
         onFilterChange={f => {
           updateParams(f);
           if (insideMobileDrawer) setShowMobileFilters(false);
