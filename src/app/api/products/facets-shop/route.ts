@@ -4,6 +4,8 @@ import connectDB from '@/lib/db/connect';
 import Product from '@/lib/models/Product';
 import Category from '@/lib/models/Category';
 import Brand from '@/lib/models/Brand';
+import { parseSpecs } from '@/lib/utils/specFilters';
+import { aggregateSpecFacets, withSpecs } from '@/lib/services/specFacets';
 
 // Importar para forçar registro dos models
 const _deps = [Brand];
@@ -68,6 +70,7 @@ export async function GET(request: NextRequest) {
 
     // Comum
     const size = searchParams.get('size') || '';
+    const specs = parseSpecs(searchParams.get('specs'));
     const minPrice = searchParams.get('minPrice');
     const maxPrice = searchParams.get('maxPrice');
 
@@ -138,8 +141,13 @@ export async function GET(request: NextRequest) {
       appliedFilter.price = priceFilter;
     }
 
+    // ═══ Atributos livres (specs) ═══
+    // `appliedFilter` fica SEM os specs (para os counts dos atributos livres);
+    // os outros facets usam `filtered`, que os inclui.
+    const filtered = withSpecs(appliedFilter, specs);
+
     // ═══ Total de produtos com filtros aplicados ═══
-    const total = await Product.countDocuments(appliedFilter);
+    const total = await Product.countDocuments(filtered);
 
     // ═══ Helper: agregar campo com counts ═══
     async function aggregateField(
@@ -149,7 +157,7 @@ export async function GET(request: NextRequest) {
       // Para counts contextuais: ao calcular counts para "setup", removemos
       // o filtro de setup; assim o user vê os outros setups disponíveis
       // mesmo depois de selecionar um.
-      const filter = { ...appliedFilter };
+      const filter: Record<string, unknown> = { ...filtered };
       if (excludeSelf) delete filter[field];
 
       const result = await Product.aggregate([
@@ -167,7 +175,7 @@ export async function GET(request: NextRequest) {
 
     // ═══ Helper: agregar Brand (precisa lookup) ═══
     async function aggregateBrands() {
-      const filter = { ...appliedFilter };
+      const filter: Record<string, unknown> = { ...filtered };
       delete filter.brand;
 
       const result = await Product.aggregate([
@@ -200,7 +208,7 @@ export async function GET(request: NextRequest) {
     async function aggregateSubcategories() {
       if (!currentCategory || currentCategory.level !== 0) return [];
 
-      const filter = { ...appliedFilter };
+      const filter: Record<string, unknown> = { ...filtered };
       delete filter.subcategory;
       // Não excluir mais nada — queremos counts reais por subcategoria
 
@@ -234,7 +242,7 @@ export async function GET(request: NextRequest) {
 
     // ═══ Helper: price range ═══
     async function aggregatePriceRange() {
-      const filter = { ...appliedFilter };
+      const filter: Record<string, unknown> = { ...filtered };
       delete filter.price;
 
       const result = await Product.aggregate([
@@ -287,6 +295,8 @@ export async function GET(request: NextRequest) {
       aggregatePriceRange(),
     ]);
 
+    const specFacets = await aggregateSpecFacets(appliedFilter, specs);
+
     return NextResponse.json({
       success: true,
       facets: {
@@ -305,6 +315,7 @@ export async function GET(request: NextRequest) {
         // Comum
         sizes,
         priceRange,
+        specs: specFacets,
       },
       total,
       currentCategory,

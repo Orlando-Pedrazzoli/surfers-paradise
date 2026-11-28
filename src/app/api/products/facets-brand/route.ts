@@ -4,6 +4,8 @@ import mongoose from 'mongoose';
 import connectDB from '@/lib/db/connect';
 import Product from '@/lib/models/Product';
 import Category from '@/lib/models/Category';
+import { parseSpecs } from '@/lib/utils/specFilters';
+import { aggregateSpecFacets, withSpecs } from '@/lib/services/specFacets';
 
 export const dynamic = 'force-dynamic';
 
@@ -73,6 +75,7 @@ export async function GET(request: NextRequest) {
     const subcategoryId = toId(searchParams.get('subcategory') || '');
     const minPrice = searchParams.get('minPrice');
     const maxPrice = searchParams.get('maxPrice');
+    const specs = parseSpecs(searchParams.get('specs'));
 
     if (!brandId) {
       return NextResponse.json(
@@ -134,6 +137,7 @@ export async function GET(request: NextRequest) {
         subcategory?: boolean;
         price?: boolean;
         field?: AttributeField;
+        specs?: boolean;
       } = {},
     ) => {
       const match: Record<string, unknown> = { ...base };
@@ -147,7 +151,7 @@ export async function GET(request: NextRequest) {
         }
       }
       if (!omit.price && hasPrice) match.price = priceFilter;
-      return match;
+      return omit.specs ? match : withSpecs(match, specs);
     };
 
     // ═══ Categorias-raiz (ignora categoria/subcategoria) ═══
@@ -261,6 +265,11 @@ export async function GET(request: NextRequest) {
       Product.countDocuments(buildMatch()),
     ]);
 
+    const specFacets = await aggregateSpecFacets(
+      buildMatch({ specs: true }),
+      specs,
+    );
+
     return NextResponse.json({
       success: true,
       facets: {
@@ -276,6 +285,7 @@ export async function GET(request: NextRequest) {
         templates,
         sizes,
         priceRange,
+        specs: specFacets,
       },
       activeCategory: activeRoot
         ? {

@@ -4,6 +4,7 @@ import Product from '@/lib/models/Product';
 import Category from '@/lib/models/Category';
 import Brand from '@/lib/models/Brand';
 import Supplier from '@/lib/models/Supplier';
+import { parseSpecs, specConditions } from '@/lib/utils/specFilters';
 
 const _deps = [Category, Brand, Supplier];
 void _deps;
@@ -61,6 +62,8 @@ export async function GET(request: NextRequest) {
     const gender = searchParams.get('gender') || '';
     const wetsuitLine = searchParams.get('wetsuitLine') || '';
     const zipperType = searchParams.get('zipperType') || '';
+    // Atributos livres criados no admin (?specs=Material::E7||...)
+    const specs = parseSpecs(searchParams.get('specs'));
 
     const minPrice = searchParams.get('minPrice');
     const maxPrice = searchParams.get('maxPrice');
@@ -128,6 +131,9 @@ export async function GET(request: NextRequest) {
     if (gender) filter.gender = gender;
     if (wetsuitLine) filter.wetsuitLine = wetsuitLine;
     if (zipperType) filter.zipperType = zipperType;
+
+    const specConds = specConditions(specs);
+    if (specConds.length > 0) filter.$and = specConds;
 
     if (minPrice || maxPrice) {
       const priceFilter: Record<string, number> = {};

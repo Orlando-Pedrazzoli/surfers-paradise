@@ -107,6 +107,9 @@ export default function CategoriaPage({
   const wetsuitLine = searchParams.get('wetsuitLine') || '';
   const zipperType = searchParams.get('zipperType') || '';
 
+  // Atributos livres criados no admin (?specs=Material::E7||...)
+  const specs = searchParams.get('specs') || '';
+
   // Comum
   const size = searchParams.get('size') || '';
   const minPrice = searchParams.get('minPrice') || '';
@@ -167,6 +170,7 @@ export default function CategoriaPage({
       if (gender) params.set('gender', gender);
       if (wetsuitLine) params.set('wetsuitLine', wetsuitLine);
       if (zipperType) params.set('zipperType', zipperType);
+      if (specs) params.set('specs', specs);
       // Comum
       if (size) params.set('size', size);
       if (minPrice) params.set('minPrice', minPrice);
@@ -197,6 +201,7 @@ export default function CategoriaPage({
     gender,
     wetsuitLine,
     zipperType,
+    specs,
     size,
     minPrice,
     maxPrice,
@@ -274,6 +279,7 @@ export default function CategoriaPage({
           selectedGender={gender}
           selectedWetsuitLine={wetsuitLine}
           selectedZipperType={zipperType}
+          selectedSpecs={specs}
           selectedSize={size}
           minPrice={minPrice}
           maxPrice={maxPrice}

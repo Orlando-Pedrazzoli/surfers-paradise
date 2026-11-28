@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { ChevronDown, ChevronUp, X } from 'lucide-react';
+import { parseSpecs, toggleSpec } from '@/lib/utils/specFilters';
 
 interface BrandFacet {
   _id: string;
@@ -37,6 +38,8 @@ interface Facets {
   zipperTypes: ValueFacet[];
   sizes: ValueFacet[];
   priceRange: PriceRange;
+  /** Atributos livres criados no admin ("+ Adicionar atributo") */
+  specs?: { key: string; values: ValueFacet[] }[];
 }
 
 interface WetsuitsFiltersProps {
@@ -49,6 +52,8 @@ interface WetsuitsFiltersProps {
   selectedWetsuitLine?: string;
   selectedZipperType?: string;
   selectedSize?: string;
+  /** ?specs= (atributos livres), ex.: "Material::E7||Costura::Selada" */
+  selectedSpecs?: string;
   minPrice?: string;
   maxPrice?: string;
   onFilterChange: (filters: Record<string, string | undefined>) => void;
@@ -106,11 +111,13 @@ export default function WetsuitsFilters({
   selectedWetsuitLine,
   selectedZipperType,
   selectedSize,
+  selectedSpecs,
   minPrice,
   maxPrice,
   onFilterChange,
   onClearFilters,
 }: WetsuitsFiltersProps) {
+  const specSelection = parseSpecs(selectedSpecs);
   const [facets, setFacets] = useState<Facets | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -152,6 +159,7 @@ export default function WetsuitsFilters({
       if (selectedWetsuitLine) params.set('wetsuitLine', selectedWetsuitLine);
       if (selectedZipperType) params.set('zipperType', selectedZipperType);
       if (selectedSize) params.set('size', selectedSize);
+      if (selectedSpecs) params.set('specs', selectedSpecs);
       if (minPrice) params.set('minPrice', minPrice);
       if (maxPrice) params.set('maxPrice', maxPrice);
 
@@ -175,6 +183,7 @@ export default function WetsuitsFilters({
     selectedWetsuitLine,
     selectedZipperType,
     selectedSize,
+    selectedSpecs,
     minPrice,
     maxPrice,
   ]);
@@ -192,6 +201,7 @@ export default function WetsuitsFilters({
     selectedWetsuitLine ||
     selectedZipperType ||
     selectedSize ||
+    selectedSpecs ||
     minPrice ||
     maxPrice;
 
@@ -457,6 +467,23 @@ export default function WetsuitsFilters({
         </FilterSection>
       )}
 
+      {/* ━━━ ATRIBUTOS LIVRES (criados no admin) ━━━ */}
+      {(facets.specs ?? [])
+        .filter(spec => spec.values.length > 1 || specSelection[spec.key])
+        .map(spec => (
+          <SpecSection
+            key={spec.key}
+            title={spec.key}
+            values={spec.values}
+            selectedValue={specSelection[spec.key]}
+            onToggle={value =>
+              onFilterChange({
+                specs: toggleSpec(selectedSpecs, spec.key, value),
+              })
+            }
+          />
+        ))}
+
       {/* ━━━ TAMANHO (botões) ━━━ */}
       {showSizeSection && (
         <FilterSection
@@ -579,6 +606,34 @@ function FilterSection({
       </button>
       {show && <div className='space-y-0.5'>{children}</div>}
     </div>
+  );
+}
+
+// Secção de um atributo livre (estado de abrir/fechar próprio)
+function SpecSection({
+  title,
+  values,
+  selectedValue,
+  onToggle,
+}: {
+  title: string;
+  values: ValueFacet[];
+  selectedValue?: string;
+  onToggle: (value: string) => void;
+}) {
+  const [show, setShow] = useState(true);
+  return (
+    <FilterSection title={title} show={show} onToggle={() => setShow(!show)}>
+      {values.map(v => (
+        <CheckboxOption
+          key={v.value}
+          label={v.value}
+          count={v.count}
+          checked={selectedValue === v.value}
+          onChange={() => onToggle(v.value)}
+        />
+      ))}
+    </FilterSection>
   );
 }
 

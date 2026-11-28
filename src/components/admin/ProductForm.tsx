@@ -26,6 +26,9 @@ import QuickBrandModal from './QuickBrandModal';
 import QuickCategoryModal from './QuickCategoryModal';
 import ImageLightbox from './ImageLightbox';
 import SelectWithNew from './SelectWithNew';
+import SpecificationsEditor, {
+  type Specification,
+} from './SpecificationsEditor';
 
 // ═══════════════════════════════════════════════════════════════
 // CONSTANTES GERAIS
@@ -360,6 +363,8 @@ export interface ProductFormData {
   gender?: string;
   wetsuitLine?: string;
   zipperType?: string;
+  // Atributos livres ("+ Adicionar atributo")
+  specifications?: Specification[];
 }
 
 interface ProductFormProps {
@@ -583,6 +588,15 @@ export default function ProductForm({
     zipperType: seed?.zipperType || '',
   });
 
+  // Atributos livres ("+ Adicionar atributo")
+  const [specifications, setSpecifications] = useState<Specification[]>(
+    () =>
+      (seed?.specifications ?? []).map(s => ({
+        key: s.key ?? '',
+        value: s.value ?? '',
+      })),
+  );
+
   // Family state
   const [productFamily, setProductFamily] = useState(seed?.productFamily || '');
   const [hasColor, setHasColor] = useState(!!seed?.color);
@@ -657,13 +671,19 @@ export default function ProductForm({
   const [attributeOptions, setAttributeOptions] = useState<
     Record<string, string[]>
   >({});
+  const [specSuggestions, setSpecSuggestions] = useState<
+    Record<string, string[]>
+  >({});
   useEffect(() => {
     if (!isWetsuit) return;
     let cancelled = false;
     fetch('/api/admin/attribute-options')
       .then(res => res.json())
       .then(data => {
-        if (!cancelled && data.success) setAttributeOptions(data.options);
+        if (!cancelled && data.success) {
+          setAttributeOptions(data.options);
+          setSpecSuggestions(data.specifications ?? {});
+        }
       })
       .catch(() => {});
     return () => {
@@ -961,7 +981,15 @@ export default function ProductForm({
         .map(t => t.trim())
         .filter(Boolean),
       variants: [],
-      specifications: [],
+      // Atributos livres: só linhas completas, 1 por nome
+      specifications: specifications
+        .map(s => ({ key: s.key.trim(), value: s.value.trim() }))
+        .filter(s => s.key && s.value)
+        .filter(
+          (s, i, arr) =>
+            arr.findIndex(o => o.key.toLowerCase() === s.key.toLowerCase()) ===
+            i,
+        ),
     };
 
     try {
@@ -1919,6 +1947,14 @@ export default function ProductForm({
                   Tipo de zíper / abertura
                 </p>
               </div>
+            </div>
+
+            <div className='mt-5 pt-5 border-t border-gray-100'>
+              <SpecificationsEditor
+                value={specifications}
+                onChange={setSpecifications}
+                suggestions={specSuggestions}
+              />
             </div>
 
             <div className='mt-4 p-3 bg-blue-50 rounded-md border border-blue-100 text-sm text-blue-800'>

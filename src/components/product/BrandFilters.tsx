@@ -9,6 +9,7 @@
 import { useState, useEffect } from 'react';
 import { ChevronDown, ChevronUp, X, ChevronLeft } from 'lucide-react';
 import { compareSizes } from '@/lib/utils/sizeOrder';
+import { parseSpecs, toggleSpec } from '@/lib/utils/specFilters';
 
 interface CatFacet {
   _id: string;
@@ -35,6 +36,8 @@ interface Facets {
   templates: ValueFacet[];
   sizes: ValueFacet[];
   priceRange: { min: number; max: number };
+  /** Atributos livres criados no admin ("+ Adicionar atributo") */
+  specs?: { key: string; values: ValueFacet[] }[];
 }
 
 /** Chaves de filtro suportadas (= nomes dos query params na URL) */
@@ -50,6 +53,8 @@ export const BRAND_FILTER_KEYS = [
   'construction',
   'template',
   'size',
+  // atributos livres: "Material::E7||Costura::Selada"
+  'specs',
   'minPrice',
   'maxPrice',
 ] as const;
@@ -215,6 +220,7 @@ export default function BrandFilters({
     multipleRoots || showingSubs || Boolean(selected.category);
 
   const sizes = [...facets.sizes].sort((a, b) => compareSizes(a.value, b.value));
+  const specSelection = parseSpecs(selected.specs);
 
   const { min: pMin, max: pMax } = facets.priceRange;
   // Só as faixas que intersetam a faixa real de preços da marca
@@ -386,6 +392,23 @@ export default function BrandFilters({
           onToggle={v => toggle('template', v)}
         />
       )}
+
+      {/* ━━━ ATRIBUTOS LIVRES (criados no admin) ━━━ */}
+      {(facets.specs ?? [])
+        .filter(spec => spec.values.length > 1 || specSelection[spec.key])
+        .map(spec => (
+          <CheckboxList
+            key={spec.key}
+            title={spec.key}
+            items={spec.values}
+            selectedValue={specSelection[spec.key]}
+            onToggle={value =>
+              onFilterChange({
+                specs: toggleSpec(selected.specs, spec.key, value),
+              })
+            }
+          />
+        ))}
 
       {/* ━━━ TAMANHO ━━━ */}
       {worth(sizes, 'size') && (
