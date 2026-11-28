@@ -6,6 +6,13 @@
   --foreground: #171717;
 }
 
+/* Largura do site: o container `max-w-7xl` (usado em navbar, footer, home
+   e listagens) passa de 80rem (1280px) para 100rem (1600px) — mais espaço
+   para o grid de produtos e imagens maiores, sem desalinhar a navbar. */
+@theme {
+  --container-7xl: 100rem;
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
