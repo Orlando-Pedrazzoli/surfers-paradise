@@ -21,6 +21,7 @@ import {
 import { useCart } from '@/lib/context/CartProvider';
 import { useWishlist } from '@/lib/context/WishlistProvider';
 import { compareSizes } from '@/lib/utils/sizeOrder';
+import { colorKey } from '@/lib/utils/variants';
 
 interface ProductCardProps {
   product: {
@@ -70,21 +71,6 @@ interface FamilySibling {
   weight?: number;
   isMainVariant?: boolean;
 }
-
-/** Chave de cor: variantes só de tamanho partilham a mesma cor */
-const colorKey = (s: {
-  variantType?: string;
-  color?: string;
-  colorCode?: string;
-  colorCode2?: string;
-}) => {
-  if (s.variantType === 'size') return '__default';
-  const key = [s.colorCode, s.colorCode2, s.color]
-    .filter(Boolean)
-    .join('|')
-    .toLowerCase();
-  return key || '__default';
-};
 
 export default function ProductCard({
   product,
