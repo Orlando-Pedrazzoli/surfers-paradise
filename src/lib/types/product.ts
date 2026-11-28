@@ -51,7 +51,8 @@ export type WetsuitType =
   | 'gorro' // Hood
   | 'capacete' // Helmet (Gath)
   | 'meia' // Meia neoprene
-  | '';
+  | ''
+  | (string & {}); // opções novas criadas pelo admin
 
 // Sistema de entrada do wetsuit (tipo de zíper)
 export type ZipperType =
@@ -59,10 +60,17 @@ export type ZipperType =
   | 'chest-zip' // Zíper no peito (C/Z)
   | 'back-zip' // Zíper nas costas (B/Z)
   | 'front-zip' // Zíper frontal (F/Z)
-  | '';
+  | ''
+  | (string & {}); // opções novas criadas pelo admin
 
 // Gênero/público-alvo
-export type Gender = 'masculino' | 'feminino' | 'kids' | 'unissex' | '';
+export type Gender =
+  | 'masculino'
+  | 'feminino'
+  | 'kids'
+  | 'unissex'
+  | ''
+  | (string & {}); // opções novas criadas pelo admin
 
 export interface IProduct {
   _id: Types.ObjectId;

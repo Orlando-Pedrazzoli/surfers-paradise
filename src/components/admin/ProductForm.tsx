@@ -25,6 +25,7 @@ import Link from 'next/link';
 import QuickBrandModal from './QuickBrandModal';
 import QuickCategoryModal from './QuickCategoryModal';
 import ImageLightbox from './ImageLightbox';
+import SelectWithNew from './SelectWithNew';
 
 // ═══════════════════════════════════════════════════════════════
 // CONSTANTES GERAIS
@@ -651,6 +652,24 @@ export default function ProductForm({
   const selectedCategory = categories.find(c => c._id === form.category);
   const isQuilha = selectedCategory?.slug === QUILHAS_CATEGORY_SLUG;
   const isWetsuit = selectedCategory?.slug === WETSUITS_CATEGORY_SLUG;
+
+  // Opções criadas pelo admin ("+ Nova opção") noutros produtos
+  const [attributeOptions, setAttributeOptions] = useState<
+    Record<string, string[]>
+  >({});
+  useEffect(() => {
+    if (!isWetsuit) return;
+    let cancelled = false;
+    fetch('/api/admin/attribute-options')
+      .then(res => res.json())
+      .then(data => {
+        if (!cancelled && data.success) setAttributeOptions(data.options);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [isWetsuit]);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -1801,26 +1820,21 @@ export default function ProductForm({
             </h2>
             <p className='text-sm text-gray-500 mb-4'>
               Estes campos aparecem nos filtros da loja. Preencha para que os
-              clientes encontrem este produto.
+              clientes encontrem este produto. Se a opção não existir na
+              lista, escolha <strong>+ Nova opção…</strong>
             </p>
             <div className='grid grid-cols-1 md:grid-cols-3 gap-4'>
               <div>
                 <label className='block text-sm font-medium text-gray-700 mb-1'>
                   Tipo de Produto
                 </label>
-                <select
-                  value={form.wetsuitType}
-                  onChange={e =>
-                    setForm({ ...form, wetsuitType: e.target.value })
-                  }
-                  className='w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#FF6600]'
-                >
-                  {WETSUIT_TYPE_OPTIONS.map(opt => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
+                <SelectWithNew
+                  value={form.wetsuitType || ''}
+                  onChange={v => setForm({ ...form, wetsuitType: v })}
+                  baseOptions={WETSUIT_TYPE_OPTIONS.filter(o => o.value)}
+                  extraValues={attributeOptions.wetsuitType}
+                  newOptionPlaceholder='Ex: Colete de Neoprene'
+                />
                 <p className='text-xs text-gray-400 mt-1'>
                   Categoriza no filtro principal
                 </p>
@@ -1854,17 +1868,13 @@ export default function ProductForm({
                 <label className='block text-sm font-medium text-gray-700 mb-1'>
                   Gênero
                 </label>
-                <select
-                  value={form.gender}
-                  onChange={e => setForm({ ...form, gender: e.target.value })}
-                  className='w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#FF6600]'
-                >
-                  {GENDER_OPTIONS.map(opt => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
+                <SelectWithNew
+                  value={form.gender || ''}
+                  onChange={v => setForm({ ...form, gender: v })}
+                  baseOptions={GENDER_OPTIONS.filter(o => o.value)}
+                  extraValues={attributeOptions.gender}
+                  newOptionPlaceholder='Ex: Juvenil'
+                />
                 <p className='text-xs text-gray-400 mt-1'>
                   Público-alvo do produto
                 </p>
@@ -1898,19 +1908,13 @@ export default function ProductForm({
                 <label className='block text-sm font-medium text-gray-700 mb-1'>
                   Sistema de Entrada
                 </label>
-                <select
-                  value={form.zipperType}
-                  onChange={e =>
-                    setForm({ ...form, zipperType: e.target.value })
-                  }
-                  className='w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#FF6600]'
-                >
-                  {ZIPPER_OPTIONS.map(opt => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
+                <SelectWithNew
+                  value={form.zipperType || ''}
+                  onChange={v => setForm({ ...form, zipperType: v })}
+                  baseOptions={ZIPPER_OPTIONS.filter(o => o.value)}
+                  extraValues={attributeOptions.zipperType}
+                  newOptionPlaceholder='Ex: Zipperless (Slant Zip)'
+                />
                 <p className='text-xs text-gray-400 mt-1'>
                   Tipo de zíper / abertura
                 </p>

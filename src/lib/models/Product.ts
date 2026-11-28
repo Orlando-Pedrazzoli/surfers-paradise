@@ -158,24 +158,13 @@ const productSchema = new Schema<IProduct>(
     // ═══ ATRIBUTOS DE WETSUITS (Categoria: Wetsuits) ═══
     // Note: índices destes campos declarados em productSchema.index() abaixo,
     // NÃO usar `index: true` no campo.
+    // Sem `enum`: o admin pode criar novas opções no formulário
+    // ("+ Nova opção"). Os valores base continuam a ser slugs
+    // ('long-john', 'zip-free'...); os novos guardam o texto escrito.
     wetsuitType: {
       type: String,
-      enum: [
-        'long-john',
-        'short-john',
-        'jaqueta',
-        'lycra',
-        'calca',
-        'bermuda',
-        'maio',
-        'botinha',
-        'luva',
-        'gorro',
-        'capacete',
-        'meia',
-        '',
-      ],
       default: '',
+      trim: true,
     },
     thickness: {
       type: String,
@@ -184,8 +173,8 @@ const productSchema = new Schema<IProduct>(
     },
     gender: {
       type: String,
-      enum: ['masculino', 'feminino', 'kids', 'unissex', ''],
       default: '',
+      trim: true,
     },
     wetsuitLine: {
       type: String,
@@ -194,8 +183,8 @@ const productSchema = new Schema<IProduct>(
     },
     zipperType: {
       type: String,
-      enum: ['zip-free', 'chest-zip', 'back-zip', 'front-zip', ''],
       default: '',
+      trim: true,
     },
   },
   { timestamps: true },
