@@ -6,6 +6,7 @@ import type { Viewport } from 'next';
 import AdminSidebar from '@/components/admin/AdminSidebar';
 import AdminHeader from '@/components/admin/AdminHeader';
 import AdminBottomNav from '@/components/admin/AdminBottomNav';
+import { requireAdminPage } from '@/lib/auth/requireAdminPage';
 
 export const metadata = {
   title: 'Admin',
@@ -18,11 +19,14 @@ export const viewport: Viewport = {
   themeColor: '#1A1A1A',
 };
 
-export default function AdminLayout({
+export default async function AdminLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  // Só admins entram no painel (antes bastava ter qualquer sessão).
+  await requireAdminPage('/admin');
+
   return (
     <div className='flex min-h-screen bg-gray-100'>
       <AdminSidebar />

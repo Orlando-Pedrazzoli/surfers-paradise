@@ -39,13 +39,21 @@ export function proxy(request: NextRequest) {
 
   // Admin routes — check for auth cookie
   // (prefixo exato: /admin-login NÃO pode cair aqui, senão entra em loop)
-  const isAdminRoute = pathname === '/admin' || pathname.startsWith('/admin/');
+  const isAdminRoute =
+    pathname === '/admin' ||
+    pathname.startsWith('/admin/') ||
+    pathname === '/pos' ||
+    pathname.startsWith('/pos/');
   // Login único: o admin entra pelo /login da loja (área do cliente) e é
   // levado ao painel. Em manutenção o /login fica fechado, então usa-se
   // o /admin-login (link no rodapé da página "em construção").
   if (isAdminRoute && !hasSessionToken(request)) {
-    const loginPath = MAINTENANCE_MODE ? '/admin-login' : '/login';
-    return NextResponse.redirect(new URL(loginPath, request.url));
+    if (MAINTENANCE_MODE) {
+      return NextResponse.redirect(new URL('/admin-login', request.url));
+    }
+    const url = new URL('/login', request.url);
+    url.searchParams.set('callbackUrl', pathname);
+    return NextResponse.redirect(url);
   }
 
   // Account routes — check for auth cookie

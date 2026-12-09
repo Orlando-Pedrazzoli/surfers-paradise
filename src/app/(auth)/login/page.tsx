@@ -16,7 +16,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { signIn, getSession } from 'next-auth/react';
+import { signIn } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import Link from '@/components/ui/HoverPrefetchLink';
 import Image from 'next/image';
@@ -48,15 +48,17 @@ function GoogleIcon() {
 
 type Mode = 'login' | 'forgot-email' | 'forgot-reset';
 
-// Destino pós-login conforme o perfil: admin → painel; cliente → conta
-async function getPostLoginPath(): Promise<string> {
-  try {
-    const session = await getSession();
-    const role = (session?.user as { role?: string } | undefined)?.role;
-    return role === 'admin' ? '/admin' : '/minha-conta';
-  } catch {
-    return '/minha-conta';
-  }
+// Depois do login, /login/continuar decide o destino pela role da sessão
+// (admin → painel; cliente → minha conta), preservando o ?callbackUrl.
+// Vale para e-mail/senha e para o Google.
+function continueUrl(): string {
+  const cb =
+    typeof window !== 'undefined'
+      ? new URLSearchParams(window.location.search).get('callbackUrl')
+      : null;
+  return cb
+    ? `/login/continuar?callbackUrl=${encodeURIComponent(cb)}`
+    : '/login/continuar';
 }
 
 export default function LoginPage() {
@@ -84,9 +86,9 @@ export default function LoginPage() {
 
   const handleGoogleSignIn = () => {
     setGoogleLoading(true);
-    // Fluxo OAuth com redirect completo — o NextAuth leva ao Google e
-    // volta para /minha-conta após o callback.
-    signIn('google', { redirectTo: '/minha-conta' });
+    // Fluxo OAuth com redirect completo — volta para /login/continuar
+    // (admin → painel, cliente → minha conta).
+    signIn('google', { redirectTo: continueUrl() });
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -111,7 +113,7 @@ export default function LoginPage() {
         }
       } else {
         toast.success('Login efetuado com sucesso!');
-        router.push(await getPostLoginPath());
+        router.replace(continueUrl());
         router.refresh();
       }
     } catch {
@@ -213,7 +215,7 @@ export default function LoginPage() {
         setPassword('');
       } else {
         toast.success('Senha redefinida — você já está logado!');
-        router.push(await getPostLoginPath());
+        router.replace(continueUrl());
         router.refresh();
       }
     } catch {
